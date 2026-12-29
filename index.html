@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoodMix – Your Mood, Your Vibe</title>
+<style>
+:root{--bg:#1a1033;--a:#ff8a00;--b:#ffd166;--card:#ffffff18;--text:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(135deg,var(--bg),#000);color:var(--text);min-height:100vh;transition:.6s}
+.wrap{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:28px;font-weight:900}.logo span{color:var(--b)}
+h1{font-size:clamp(36px,7vw,72px);line-height:1.02;margin:36px 0 10px}.sub{opacity:.85;font-size:20px}
+.moods{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin:30px 0}
+.mood{background:var(--card);border:2px solid transparent;border-radius:20px;padding:20px;text-align:center;cursor:pointer;backdrop-filter:blur(12px);transition:.3s;color:var(--text)}
+.mood:hover{transform:translateY(-5px)}.mood.sel{border-color:var(--b);box-shadow:0 0 28px var(--a)}
+.mood .e{font-size:38px}.mood b{display:block;margin-top:8px}.mood small{opacity:.75}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{background:var(--card);border-radius:22px;padding:22px;backdrop-filter:blur(12px)}
+button{background:linear-gradient(90deg,var(--a),var(--b));border:0;padding:12px 20px;border-radius:999px;font-weight:800;cursor:pointer;color:#20102e}
+.ghost{background:transparent;color:var(--text);border:1px solid #ffffff55}
+.song{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #ffffff22}
+.song a{color:var(--b);text-decoration:none;font-weight:700}
+.act{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #ffffff22}
+.done{opacity:.55;text-decoration:line-through}
+.orb{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--b),var(--a));filter:blur(2px);animation:float 4s ease-in-out infinite;margin:20px auto}
+@keyframes float{50%{transform:translateY(-16px) scale(1.05)}}
+footer{text-align:center;opacity:.7;padding:30px}
+</style></head><body><div class="wrap">
+<header><div class="logo">Mood<span>Mix</span></div><div><button class="ghost" onclick="toggleMode()">☀️/🌙</button> <button class="ghost" onclick="resetMood()">Reset</button></div></header>
+<div class="orb"></div>
+<h1>How Are You Feeling Today?</h1><p class="sub">Your mood deserves its own soundtrack. Feelings first. Features second.</p>
+<div class="moods" id="moods"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button onclick="surprise()">🎲 Surprise Me</button><button class="ghost" onclick="render()">↻ Refresh Recommendations</button></div>
+<h2 id="dashTitle" style="margin-top:34px"></h2>
+<div class="grid">
+<section class="card"><h3>✨ Activities</h3><div id="acts"></div></section>
+<section class="card"><h3>🎵 Telugu Songs For Your Mood</h3><div id="songs"></div></section>
+<section class="card"><h3>🎬 Entertainment</h3><div id="ent"></div><h3>📊 Mood Tracker</h3><div id="tracker"></div></section>
+</div>
+<footer>MoodMix • UI/UX Competition • Shaik Issaq</footer></div>
+<script>
+const DATA={
+happy:{e:'😊',d:'Bright & joyful',bg:'#3a2400',a:'#ff8a00',b:'#ffd166',acts:['Dance to your favourite song','Call a friend','Go outside for sunlight','Try something creative','Take happy photos'],songs:[['Butta Bomma','Ala Vaikunthapurramuloo'],['Ramuloo Ramulaa','Ala Vaikunthapurramuloo'],['Chitti','Jathi Ratnalu'],['Inkem Inkem Inkem Kaavaale','Geetha Govindam']],ent:['Comedy movie night','Funny short videos','Play a party game']},
+sad:{e:'😔',d:'Need comfort',bg:'#101a3a',a:'#5b7fff',b:'#b8a7ff',acts:['Write in a journal','Watch a comforting movie','Take a peaceful walk','Talk to someone you trust','Make a warm drink'],songs:[['Priyathama Priyathama','Majili'],['Adiga Adiga','Ninnu Kori'],['Oosupodu','Fidaa'],['Yedhi Yedhi','Yeto Vellipoyindhi Manasu']],ent:['Comfort movie','Calm podcast','Gentle game']},
+stressed:{e:'😫',d:'Need calm',bg:'#06302b',a:'#14b8a6',b:'#a7f3d0',acts:['Breathing exercise 60s','Meditate 5 minutes','Stretch your body','Take a short break','Drink water & walk'],songs:[['Evare','Premam'],['Yenti Yenti','Geetha Govindam'],['Inthena Inthena','Suryakantham'],['Neeve','Darling']],ent:['Nature video','Breathing podcast','Puzzle game']},
+relaxed:{e:'😌',d:'Peaceful & light',bg:'#17351f',a:'#84cc16',b:'#d9f99d',acts:['Read a book','Slow walk','Sketch something','Tea & sunset','Gentle yoga'],songs:[['The Life of Ram','Jaanu'],['Vintunnava','Ye Maaya Chesave'],['Oohale','Jaanu'],['Inthandham','Sita Ramam']],ent:['Feel-good film','Lo-fi videos','Creative hobby']},
+energetic:{e:'⚡',d:'Full power',bg:'#3a0a1e',a:'#ef4444',b:'#f97316',acts:['Workout 20 minutes','Dance challenge','Run / cycle','Learn a new skill','Clean & organise fast'],songs:[['Naatu Naatu','RRR'],['Dimaak Kharaab','iSmart Shankar'],['Top Lesi Poddi','Iddarammayilatho'],['Mind Block','Sarileru Neekevvaru']],ent:['Action movie','Sports highlights','Racing game']},
+focused:{e:'🎯',d:'Deep work mode',bg:'#071633',a:'#2563eb',b:'#93c5fd',acts:['Study 25 minutes','Organise your tasks','Read a book','Practice coding','Plan tomorrow'],songs:[['Aarambhame Le','Jersey'],['The Life of Ram','Jaanu'],['Nee Prashnalu','Kotha Bangaru Lokam'],['Mounamgaane','Naa Autograph']],ent:['Study podcast','Documentary','Chess / logic game']},
+bored:{e:'🥱',d:'Need fun',bg:'#330a3a',a:'#ec4899',b:'#a855f7',acts:['Try a new recipe','Learn a magic trick','Explore a new place','Draw your mood','Call an old friend'],songs:[['Cinema Choopistha Mava','Race Gurram'],['Ringa Ringa','Arya 2'],['Pakka Local','Janatha Garage'],['Blockbuster','Sarrainodu']],ent:['Comedy clips','Fun game','DIY hobby']},
+romantic:{e:'❤️',d:'Love in the air',bg:'#3a0a1c',a:'#e11d48',b:'#fda4af',acts:['Write a sweet note','Plan a date idea','Cook together','Watch sunset','Make a playlist for them'],songs:[['Inthandham','Sita Ramam'],['Naa Roja Nuvve','Kushi'],['Adiga Adiga','Ninnu Kori'],['Vellipomaakey','Saahasam Swaasaga Saagipo']],ent:['Romantic movie','Love podcast','Couple game']}
+};
+let cur=localStorage.getItem('mood')||'happy', light=false;
+let hist=JSON.parse(localStorage.getItem('hist')||'[]'), favs=JSON.parse(localStorage.getItem('favs')||'[]'), done=JSON.parse(localStorage.getItem('done')||'[]');
+function yt(s){return 'https://www.youtube.com/results?search_query='+encodeURIComponent(s[0]+' '+s[1]+' song')}
+function render(){
+ const m=DATA[cur];document.documentElement.style.setProperty('--bg',light?'#f6f2ff':m.bg);
+ document.documentElement.style.setProperty('--a',m.a);document.documentElement.style.setProperty('--b',m.b);
+ document.documentElement.style.setProperty('--text',light?'#1c1033':'#fff');
+ document.documentElement.style.setProperty('--card',light?'#ffffffcc':'#ffffff18');
+ document.getElementById('moods').innerHTML=Object.entries(DATA).map(([k,v])=>`<button class="mood ${k===cur?'sel':''}" onclick="pick('${k}')"><span class="e">${v.e}</span><b>${k[0].toUpperCase()+k.slice(1)}</b><small>${v.d}</small></button>`).join('');
+ document.getElementById('dashTitle').textContent=m.e+' Mixed for '+cur;
+ document.getElementById('acts').innerHTML=m.acts.map(a=>`<div class="act"><span class="${done.includes(a)?'done':''}">${a}<br><small>10–25 min</small></span><span><button class="ghost" onclick="fav('${a.replace(/'/g,"")}')">${favs.includes(a)?'❤️':'🤍'}</button> <button onclick="completeAct('${a.replace(/'/g,"")}')">${done.includes(a)?'Done ✓':'Mark done'}</button></span></div>`).join('');
+ document.getElementById('songs').innerHTML=m.songs.map(s=>`<div class="song"><span><b>${s[0]}</b><br><small>${s[1]}</small></span><a target="_blank" href="${yt(s)}">▶ YouTube</a></div>`).join('');
+ document.getElementById('ent').innerHTML=m.ent.map(e=>`<div class="act"><span>${e}</span></div>`).join('');
+ document.getElementById('tracker').innerHTML=`Check-ins: <b>${hist.length}</b><br>Favourites: <b>${favs.length}</b><br>Completed: <b>${done.length}</b><br><small>${hist.slice(-7).join(' → ')||'Pick a mood to start'}</small>`;
+}
+function pick(k){cur=k;localStorage.setItem('mood',k);hist.push(DATA[k].e+' '+k);localStorage.setItem('hist',JSON.stringify(hist));render()}
+function fav(a){favs=favs.includes(a)?favs.filter(x=>x!==a):[...favs,a];localStorage.setItem('favs',JSON.stringify(favs));render()}
+function completeAct(a){if(!done.includes(a))done.push(a);localStorage.setItem('done',JSON.stringify(done));render()}
+function surprise(){const a=DATA[cur].acts[Math.floor(Math.random()*DATA[cur].acts.length)];alert('🎲 Try this: '+a)}
+function resetMood(){cur='happy';render()}
+function toggleMode(){light=!light;render()}
+render();
+</script></body></html>
